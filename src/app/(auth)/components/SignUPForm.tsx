@@ -19,26 +19,33 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { getErrorMessage } from "@/lib/api";
+import {
+  type AuthSession,
+  isPhone,
+  parseRole,
+  register,
+  resendRegistrationOtp,
+  verifyRegistrationOtp,
+} from "@/services/auth";
+import { useAuthStore } from "@/store/authStore";
+import { toast } from "@/store/toastStore";
 import { OtpVerificationDialog } from "../components/OtpVerificationDialog";
 
 // Zod schema for form validation
 const createSignupSchema = (t: (key: string) => string) =>
   z
     .object({
-      emailOrPhone: z
+      fullName: z.string().trim().min(1, t("validation.fullNameRequired")),
+      email: z
         .string()
-        .min(1, t("validation.emailOrPhoneRequired"))
-        .refine(
-          (value) => {
-            // Check if it's a valid email or phone number
-            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-            const phoneRegex = /^\+?[\d\s-()]{10,}$/;
-            return emailRegex.test(value) || phoneRegex.test(value);
-          },
-          {
-            message: t("validation.invalidEmailOrPhone"),
-          },
-        ),
+        .trim()
+        .min(1, t("validation.emailRequired"))
+        .email(t("validation.invalidEmail")),
+      mobileNumber: z
+        .string()
+        .min(1, t("validation.phoneRequired"))
+        .refine(isPhone, { message: t("validation.invalidPhone") }),
       password: z
         .string()
         .min(8, t("validation.passwordMinLength"))
@@ -66,36 +73,76 @@ export function SignupForm() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [otpDialogOpen, setOtpDialogOpen] = useState(false);
   const [signupData, setSignupData] = useState<SignupForm | null>(null);
+  const [registration, setRegistration] = useState<AuthSession | null>(null);
   const router = useRouter();
   const searchParams = useSearchParams();
+  const setSession = useAuthStore((state) => state.setSession);
+  const role = parseRole(searchParams.get("type"));
 
   const signupSchema = createSignupSchema(t);
 
   const form = useForm<SignupForm>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
-      emailOrPhone: "",
+      fullName: "",
+      email: "",
+      mobileNumber: "",
       password: "",
       confirmPassword: "",
       agreedToTerms: false,
     },
   });
 
-  const onSubmit = (data: SignupForm) => {
-    setSignupData(data);
-    setOtpDialogOpen(true);
-  };
-
-  const handleOtpVerify = () => {
-    const type = searchParams.get("type");
-    if (signupData) {
-      const params = new URLSearchParams(searchParams.toString());
-      if (type === "user") {
-        return router.push(`/login?${params.toString()}`);
-      }
-      router.push(`/setup?${params.toString()}`);
+  const onSubmit = async (data: SignupForm) => {
+    try {
+      const session = await register(role, data);
+      setSignupData(data);
+      setRegistration(session);
+      setOtpDialogOpen(true);
+    } catch (error) {
+      form.setError("root", { message: getErrorMessage(error) });
     }
   };
+
+  const handleOtpVerify = async (otp: string) => {
+    if (!signupData) return;
+    const verified = await verifyRegistrationOtp(
+      role,
+      signupData.mobileNumber,
+      otp,
+    );
+    const token = verified.token ?? registration?.token;
+    if (token) {
+      setSession({
+        token,
+        role,
+        user: {
+          ...registration?.user,
+          ...verified.user,
+          isRegistrationVerification: true,
+        },
+      });
+    }
+    toast(t("accountVerified"), {
+      description: t("accountVerifiedDescription"),
+    });
+
+    const params = new URLSearchParams(searchParams.toString());
+    if (role === "user") {
+      if (token) {
+        const category = searchParams.get("category") || "grocery";
+        return router.push(`/users/${category}`);
+      }
+      return router.push(`/login?${params.toString()}`);
+    }
+    router.push(`/setup?${params.toString()}`);
+  };
+
+  const registeredId = registration?.user?.id;
+  const handleResendOtp =
+    registeredId && signupData
+      ? () => resendRegistrationOtp(role, registeredId, signupData.mobileNumber)
+      : undefined;
 
   const handleLogin = () => {
     const params = new URLSearchParams(searchParams.toString());
@@ -108,6 +155,8 @@ export function SignupForm() {
         open={otpDialogOpen}
         onOpenChange={setOtpDialogOpen}
         onVerify={handleOtpVerify}
+        onResend={handleResendOtp}
+        backHref={`/login?${searchParams.toString()}`}
       />
       <div className="flex flex-col md:flex-row justify-between  mb-2">
         <h1 className="text-2xl font-bold text-gray-900">{t("title")}</h1>
@@ -122,17 +171,56 @@ export function SignupForm() {
       <div className="space-y-6">
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            {/* Email/Phone Input */}
+            {/* Full Name Input */}
             <FormField
               control={form.control}
-              name="emailOrPhone"
+              name="fullName"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel className="text-sm font-medium text-gray-700">
-                    {t("emailOrPhone")}
+                    {t("fullName")}
                   </FormLabel>
                   <FormControl>
-                    <Input {...field} type="text" />
+                    <Input {...field} type="text" autoComplete="name" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Email Input */}
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium text-gray-700">
+                    {t("email")}
+                  </FormLabel>
+                  <FormControl>
+                    <Input {...field} type="email" autoComplete="email" />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Phone Number Input */}
+            <FormField
+              control={form.control}
+              name="mobileNumber"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel className="text-sm font-medium text-gray-700">
+                    {t("mobileNumber")}
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      {...field}
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel"
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -230,7 +318,7 @@ export function SignupForm() {
                       </Link>{" "}
                       {t("and")}{" "}
                       <Link
-                        href="/privacy"
+                        href="/privacy-policy"
                         className="text-primary hover:underline"
                       >
                         {t("privacyPolicy")}
@@ -241,6 +329,12 @@ export function SignupForm() {
                 </FormItem>
               )}
             />
+
+            {form.formState.errors.root?.message && (
+              <p role="alert" className="text-sm text-destructive">
+                {form.formState.errors.root.message}
+              </p>
+            )}
 
             {/* Create Account Button */}
             <Button
