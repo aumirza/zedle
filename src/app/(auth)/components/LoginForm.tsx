@@ -18,6 +18,17 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { ApiError, getErrorMessage } from "@/lib/api";
+import {
+  type AuthSession,
+  getProfile,
+  parseRole,
+  resendRegistrationOtp,
+  safeNextPath,
+  signIn,
+  verifyRegistrationOtp,
+} from "@/services/auth";
+import { useAuthStore } from "@/store/authStore";
 import { OtpVerificationDialog } from "./OtpVerificationDialog";
 
 // Zod schema for form validation
@@ -59,7 +70,13 @@ export function LoginForm() {
   const searchParams = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [otpDialogOpen, setOtpDialogOpen] = useState(false);
+  // A signed-in account that still has to verify its phone number.
+  const [pendingSession, setPendingSession] = useState<AuthSession | null>(
+    null,
+  );
   const t = useTranslations("login");
+  const setSession = useAuthStore((state) => state.setSession);
+  const role = parseRole(searchParams.get("type"));
 
   const form = useForm<LoginForm>({
     resolver: zodResolver(loginSchema),
@@ -69,11 +86,56 @@ export function LoginForm() {
     },
   });
 
-  const onSubmit = (_data: LoginForm) => {
-    setOtpDialogOpen(true);
+  const onSubmit = async (data: LoginForm) => {
+    try {
+      const session = await signIn(role, data.emailOrPhone, data.password);
+      if (!session.token) {
+        throw new ApiError(t("loginFailed"), 500);
+      }
+      // Sign-in responses carry no user id; the profile does.
+      const profile = await getProfile(role, session.token).catch(() => null);
+      const user = { ...session.user, ...profile };
+
+      if (user.isRegistrationVerification === false) {
+        setPendingSession({ token: session.token, user });
+        setOtpDialogOpen(true);
+        return;
+      }
+
+      setSession({ token: session.token, role, user });
+      handleNext();
+    } catch (error) {
+      form.setError("root", { message: getErrorMessage(error) });
+    }
   };
 
+  const handleVerifyOtp = async (otp: string) => {
+    const mobileNumber = pendingSession?.user?.mobileNumber;
+    if (!pendingSession?.token || !mobileNumber) {
+      throw new ApiError(t("loginFailed"), 400);
+    }
+    const verified = await verifyRegistrationOtp(role, mobileNumber, otp);
+    setSession({
+      token: verified.token ?? pendingSession.token,
+      role,
+      user: { ...pendingSession.user, isRegistrationVerification: true },
+    });
+    handleNext();
+  };
+
+  const userId = pendingSession?.user?.id;
+  const pendingMobile = pendingSession?.user?.mobileNumber;
+  const handleResendOtp =
+    userId && pendingMobile
+      ? () => resendRegistrationOtp(role, userId, pendingMobile)
+      : undefined;
+
   const handleNext = () => {
+    const next = safeNextPath(searchParams.get("next"));
+    if (next) {
+      router.push(next);
+      return;
+    }
     const category = searchParams.get("category") || "grocery";
     const userType = searchParams.get("type") || "users";
     const targetPath = `/${getUserPath(userType)}/${userType !== "delivery" ? category : ""}`;
@@ -90,7 +152,9 @@ export function LoginForm() {
       <OtpVerificationDialog
         open={otpDialogOpen}
         onOpenChange={setOtpDialogOpen}
-        onVerify={handleNext}
+        onVerify={handleVerifyOtp}
+        onResend={handleResendOtp}
+        backHref={`/login?${searchParams.toString()}`}
       />
       <div className="flex  flex-col md:flex-row justify-between mb-2">
         <h1 className="text-2xl font-bold text-gray-900">{t("title")}</h1>
@@ -154,7 +218,7 @@ export function LoginForm() {
                   </FormControl>
                   <div className="text-right">
                     <Link
-                      href="/forgot-password"
+                      href={`/forgot-password?${searchParams.toString()}`}
                       className="text-sm text-primary hover:text-purple-700"
                     >
                       {t("forgotPassword")}
@@ -164,6 +228,11 @@ export function LoginForm() {
                 </FormItem>
               )}
             />
+            {form.formState.errors.root?.message && (
+              <p role="alert" className="text-sm text-destructive">
+                {form.formState.errors.root.message}
+              </p>
+            )}
             {/* Login Button */}
             <Button
               type="submit"
