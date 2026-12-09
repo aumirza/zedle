@@ -6,7 +6,9 @@
   "header": {
     "LogIn": "Log In",
     "SignUp": "Sign up",
-    "Menu": "Menu"
+    "Menu": "Menu",
+    "LogOut": "Log Out",
+    "Account": "Account"
   },
   "location": {
     "geolocationNotSupported": "Geolocation is not supported by your browser.",

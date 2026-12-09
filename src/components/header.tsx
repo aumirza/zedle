@@ -1,9 +1,10 @@
 "use client";
-import { MenuIcon } from "lucide-react";
+import { LogOutIcon, MenuIcon, UserIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import logo from "@/assets/images/logo-horizontal.png";
 import { LanguageSelector } from "@/components/LanguageSelector";
 import { type NavigationItem, NavMenu } from "@/components/nav-menu";
@@ -14,6 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { useAuthStore } from "@/store/authStore";
 import SubHeader from "./SubHeader";
 
 interface HeaderProps {
@@ -33,9 +35,26 @@ export default function Header({
 }: HeaderProps) {
   const t = useTranslations("header");
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const router = useRouter();
+  const token = useAuthStore((state) => state.token);
+  const user = useAuthStore((state) => state.user);
+  const logout = useAuthStore((state) => state.logout);
+  // The session lives in localStorage, so render the signed-out state until
+  // mounted to match the server render.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const isLoggedIn = mounted && Boolean(token);
+  const displayName = user?.fullName?.split(" ")[0] || t("Account");
 
   const handleLinkClick = () => {
     setIsSheetOpen(false);
+  };
+
+  const handleLogout = () => {
+    setIsSheetOpen(false);
+    logout();
+    router.replace("/");
+    router.refresh();
   };
 
   return (
@@ -58,9 +77,21 @@ export default function Header({
             </div>
 
             {/* Desktop Auth Buttons */}
-            {showAuthButtons && (
+            {showAuthButtons && isLoggedIn && (
               <div className="hidden md:flex items-center space-x-4">
-                <Link href="/choose?tab=signin">
+                <span className="flex items-center gap-2 text-sm font-medium text-gray-700">
+                  <UserIcon className="size-4" />
+                  {displayName}
+                </span>
+                <Button className="rounded-full" onClick={handleLogout}>
+                  <LogOutIcon className="size-4" />
+                  {t("LogOut")}
+                </Button>
+              </div>
+            )}
+            {showAuthButtons && !isLoggedIn && (
+              <div className="hidden md:flex items-center space-x-4">
+                <Link href="/choose?tab=login">
                   <Button className="rounded-full">{t("LogIn")}</Button>
                 </Link>
                 <Link href="/choose?tab=signup">
@@ -96,20 +127,29 @@ export default function Header({
                     </div>
                   )}
 
-                  {showAuthButtons && (
+                  {showAuthButtons && isLoggedIn && (
                     <div className="flex flex-col gap-3 mt-4">
-                      <Link
-                        href="/choose?signin=true"
-                        onClick={handleLinkClick}
+                      <span className="flex items-center justify-center gap-2 text-sm font-medium text-gray-700">
+                        <UserIcon className="size-4" />
+                        {displayName}
+                      </span>
+                      <Button
+                        className="rounded-full w-full"
+                        onClick={handleLogout}
                       >
+                        <LogOutIcon className="size-4" />
+                        {t("LogOut")}
+                      </Button>
+                    </div>
+                  )}
+                  {showAuthButtons && !isLoggedIn && (
+                    <div className="flex flex-col gap-3 mt-4">
+                      <Link href="/choose?tab=login" onClick={handleLinkClick}>
                         <Button className="rounded-full w-full">
                           {t("LogIn")}
                         </Button>
                       </Link>
-                      <Link
-                        href="/choose?signup=true"
-                        onClick={handleLinkClick}
-                      >
+                      <Link href="/choose?tab=signup" onClick={handleLinkClick}>
                         <Button className="rounded-full w-full">
                           {t("SignUp")}
                         </Button>
