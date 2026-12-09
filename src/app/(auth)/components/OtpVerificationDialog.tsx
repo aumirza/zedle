@@ -2,7 +2,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
@@ -20,23 +20,30 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
+import { getErrorMessage } from "@/lib/api";
 import { OtpInput } from "./OtpInput";
 
 interface OtpVerificationDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onVerify: () => void;
+  /** Verifies the OTP; throw to keep the dialog open and show the error. */
+  onVerify: (otp: string) => Promise<void> | void;
+  /** Sends a new OTP. The resend button is disabled when omitted. */
+  onResend?: () => Promise<void>;
+  backHref?: string;
 }
 
 export function OtpVerificationDialog({
   open,
   onOpenChange,
   onVerify,
+  onResend,
+  backHref = "/login",
 }: OtpVerificationDialogProps) {
   const t = useTranslations("otpVerification");
   const [resendLoading, setResendLoading] = useState(false);
   const [verifyLoading, setVerifyLoading] = useState(false);
+  const [resendNotice, setResendNotice] = useState(false);
 
   // Dynamic OTP length
   const otpLength = 6; // Change this value to adjust OTP length
@@ -56,20 +63,39 @@ export function OtpVerificationDialog({
     mode: "onChange",
   });
 
+  const { reset } = form;
+  useEffect(() => {
+    if (open) {
+      reset({ otp: "" });
+      setResendNotice(false);
+    }
+  }, [open, reset]);
+
   const handleResend = async () => {
+    if (!onResend) return;
     setResendLoading(true);
-    // Simulate resend
-    await new Promise((r) => setTimeout(r, 1000));
-    setResendLoading(false);
+    setResendNotice(false);
+    form.clearErrors("otp");
+    try {
+      await onResend();
+      setResendNotice(true);
+    } catch (error) {
+      form.setError("otp", { message: getErrorMessage(error) });
+    } finally {
+      setResendLoading(false);
+    }
   };
 
   const onSubmit = async (data: OtpForm) => {
     setVerifyLoading(true);
-    // Simulate verify
-    await new Promise((r) => setTimeout(r, 1000));
-    setVerifyLoading(false);
-    onVerify();
-    onOpenChange(false);
+    try {
+      await onVerify(data.otp);
+      onOpenChange(false);
+    } catch (error) {
+      form.setError("otp", { message: getErrorMessage(error) });
+    } finally {
+      setVerifyLoading(false);
+    }
   };
 
   return (
@@ -82,7 +108,7 @@ export function OtpVerificationDialog({
             </DialogTitle>
             <div className="flex justify-end">
               <Link
-                href="/login"
+                href={backHref}
                 className="text-sm text-primary underline flex items-center gap-1"
               >
                 <ArrowLeft className="size-4" />
@@ -116,11 +142,16 @@ export function OtpVerificationDialog({
                   variant="outline"
                   className="rounded-full border-primary text-primary px-6"
                   onClick={handleResend}
-                  disabled={resendLoading}
+                  disabled={!onResend || resendLoading}
                 >
                   <RefreshCw className="size-4 mr-2" />
                   {resendLoading ? t("resending") : t("resendOtp")}
                 </Button>
+                {resendNotice && (
+                  <p className="text-sm text-muted-foreground">
+                    {t("otpResent")}
+                  </p>
+                )}
               </div>
               <Button
                 type="submit"
