@@ -3,7 +3,9 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Suspense, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
 import { Button } from "@/components/ui/button";
@@ -16,6 +18,13 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { getErrorMessage } from "@/lib/api";
+import {
+  clearPasswordResetSession,
+  readPasswordResetSession,
+  resetPassword,
+} from "@/services/auth";
+import { toast } from "@/store/toastStore";
 
 // Zod schema for form validation
 const updatePasswordSchema = z
@@ -39,7 +48,11 @@ const updatePasswordSchema = z
 
 type UpdatePasswordForm = z.infer<typeof updatePasswordSchema>;
 
-export default function UpdatePasswordPage() {
+function UpdatePasswordContent() {
+  const t = useTranslations("updatePassword");
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const loginHref = `/login?${searchParams.toString()}`;
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
@@ -52,9 +65,30 @@ export default function UpdatePasswordPage() {
     },
   });
 
-  const onSubmit = (data: UpdatePasswordForm) => {
-    // Handle password update logic here
-    console.log("Password update submitted:", data);
+  const onSubmit = async (data: UpdatePasswordForm) => {
+    const reset = readPasswordResetSession();
+    if (!reset?.userId) {
+      form.setError("root", { message: t("sessionExpired") });
+      return;
+    }
+    try {
+      await resetPassword(
+        reset.role,
+        reset.userId,
+        data.newPassword,
+        data.confirmPassword,
+        reset.token,
+      );
+      clearPasswordResetSession();
+      toast(t("passwordUpdated"), {
+        description: t("passwordUpdatedDescription"),
+      });
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("type", reset.role);
+      router.push(`/login?${params.toString()}`);
+    } catch (error) {
+      form.setError("root", { message: getErrorMessage(error) });
+    }
   };
 
   return (
@@ -69,7 +103,7 @@ export default function UpdatePasswordPage() {
           </p>
         </div>
         <Link
-          href="/login"
+          href={loginHref}
           className="text-sm text-primary hover:text-purple-700 underline"
         >
           back to log in page
@@ -192,6 +226,20 @@ export default function UpdatePasswordPage() {
               )}
             />
 
+            {form.formState.errors.root?.message && (
+              <p role="alert" className="text-sm text-destructive">
+                {form.formState.errors.root.message}{" "}
+                {form.formState.errors.root.message === t("sessionExpired") && (
+                  <Link
+                    href={`/forgot-password?${searchParams.toString()}`}
+                    className="text-primary underline"
+                  >
+                    {t("startAgain")}
+                  </Link>
+                )}
+              </p>
+            )}
+
             {/* Update Password Button */}
             <Button
               type="submit"
@@ -206,5 +254,13 @@ export default function UpdatePasswordPage() {
         </Form>
       </div>
     </div>
+  );
+}
+
+export default function UpdatePasswordPage() {
+  return (
+    <Suspense>
+      <UpdatePasswordContent />
+    </Suspense>
   );
 }
