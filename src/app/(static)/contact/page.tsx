@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ContactInfo } from "./ContactInfo";
 
 const enquiryTypes = [
   { value: "general", label: "General" },
@@ -74,6 +75,8 @@ export default function ContactPage() {
           industry.
         </p>
       </div>
+
+      <ContactInfo />
 
       <div className=" flex items-center justify-center py-10">
         <div className="w-full bg-gray-100 p-8 rounded">

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { PromoBanners } from "@/components/PromoBanners";
 
 import chipsBeveragesImg from "./assets/chips-bevarages.png";
 import dairyImg from "./assets/dairy.png";
@@ -161,6 +162,9 @@ export default function GroceryPage() {
             ))}
           </div>
         </div>
+      </div>
+      <div className="px-5 pb-10 lg:px-8">
+        <PromoBanners />
       </div>
       <div className="px-10">
         <Image

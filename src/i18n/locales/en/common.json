@@ -101,5 +101,25 @@
     "transactionsTitle": "Transactions",
     "transactionsError": "We couldn't load your transactions.",
     "transactionsEmpty": "No transactions to show."
+  },
+  "successGifAlt": "Success animation",
+  "info": {
+    "error": "We couldn't load this page.",
+    "empty": "This page has no content yet.",
+    "about": "About Zedle",
+    "privacy": "Privacy Policy",
+    "terms": "Terms & Conditions",
+    "faq": {
+      "title": "Frequently Asked Questions",
+      "empty": "There are no questions here yet.",
+      "error": "We couldn't load the questions."
+    },
+    "contact": {
+      "error": "We couldn't load our contact details.",
+      "email": "Email",
+      "customerCarePhone": "Customer care",
+      "generalEnquiryPhone": "General enquiries",
+      "address": "Address"
+    }
   }
 }

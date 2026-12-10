@@ -1,61 +1,43 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { LoadMessage } from "@/components/LoadMessage";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
+import { useAsyncData } from "@/hooks/useAsyncData";
+import { getFaqs } from "@/services/content";
 
-const faqs = [
-  {
-    question: "Lorem Ipsum is simply dummy text",
-    answer:
-      "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book.",
-  },
-  {
-    question: "Lorem Ipsum is simply dummy text 2",
-    answer:
-      "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book.",
-  },
-  {
-    question: "Lorem Ipsum is simply dummy text 3",
-    answer:
-      "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book.",
-  },
-  {
-    question: "Lorem Ipsum is simply dummy text 4",
-    answer:
-      "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book.",
-  },
-  {
-    question: "Lorem Ipsum is simply dummy text 5",
-    answer:
-      "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book.",
-  },
-  {
-    question: "Lorem Ipsum is simply dummy text 6",
-    answer:
-      "Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book.",
-  },
-];
+export default function FaqPage() {
+  const t = useTranslations("info.faq");
+  const { data, hasError, isLoading, reload } = useAsyncData(getFaqs);
 
-const FAQ = () => {
   return (
-    <div className="bg-white rounded-lg shadow-lg p-8 m-10 max-w-5xl mx-auto">
+    <div
+      className="bg-white rounded-lg shadow-lg p-8 m-10 max-w-5xl mx-auto"
+      aria-busy={isLoading}
+    >
       <h1 className="text-3xl font-bold text-center text-gray-900 mb-8">
-        Frequently Asked Questions
+        {t("title")}
       </h1>
-      <div className="text-left">
-        <Accordion type="single" collapsible className="w-full">
-          {faqs.map((faq) => (
-            <AccordionItem value={faq.question} key={faq.question}>
+      {isLoading && <div className="h-64 rounded bg-muted animate-pulse" />}
+      {hasError && <LoadMessage message={t("error")} onRetry={reload} />}
+      {data?.length === 0 && <LoadMessage message={t("empty")} />}
+      {data && data.length > 0 && (
+        <Accordion type="single" collapsible className="w-full text-left">
+          {data.map((faq) => (
+            <AccordionItem value={faq.id} key={faq.id}>
               <AccordionTrigger>{faq.question}</AccordionTrigger>
-              <AccordionContent>{faq.answer}</AccordionContent>
+              <AccordionContent className="whitespace-pre-line">
+                {faq.answer}
+              </AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>
-      </div>
+      )}
     </div>
   );
-};
-
-export default FAQ;
+}

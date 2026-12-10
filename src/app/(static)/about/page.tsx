@@ -4,6 +4,7 @@ import groceryDeliveryBg from "./assets/grocery-delivery-bg.jpg";
 import logisticBg from "./assets/logistic-bg.jpg";
 import travelTourismBg from "./assets/travel-tourism-bg.jpg";
 
+import { AboutIntro } from "./components/AboutIntro";
 import HeroGrid from "./components/HeroGrid";
 import { ServiceCard } from "./components/ServiceCard";
 import { WhyChoose } from "./components/WhyChoose";
@@ -12,6 +13,8 @@ export default function AboutPage() {
   return (
     <div className="flex flex-col">
       <HeroGrid />
+
+      <AboutIntro />
 
       {/* Why Choose Zedle Section */}
       <WhyChoose />
