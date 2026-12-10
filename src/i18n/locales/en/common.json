@@ -85,7 +85,8 @@
       "daily": "Daily",
       "weekly": "Weekly",
       "monthly": "Monthly",
-      "yearly": "Yearly"
+      "yearly": "Yearly",
+      "all": "All"
     },
     "tableHeaders": {
       "transactions": "Transactions",
@@ -93,6 +94,10 @@
       "time": "Time",
       "amount": "Amount"
     },
-    "withdraw": "Withdraw"
+    "withdraw": "Withdraw",
+    "balanceError": "We couldn't load your balance.",
+    "transactionsTitle": "Transactions",
+    "transactionsError": "We couldn't load your transactions.",
+    "transactionsEmpty": "No transactions to show."
   }
 }

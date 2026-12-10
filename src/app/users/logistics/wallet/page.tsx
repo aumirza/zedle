@@ -1,8 +1,11 @@
 "use client";
+import { differenceInDays, format } from "date-fns";
 import { ChevronDown, Settings2Icon } from "lucide-react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 import { useState } from "react";
 import walletIcon from "@/assets/icons/wallet.png";
+import { LoadMessage } from "@/components/LoadMessage";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -19,70 +22,37 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
+import { useAsyncData } from "@/hooks/useAsyncData";
 import { cn } from "@/lib/utils";
+import { getTransactions, getWalletBalance } from "@/services/account";
 
-// Mock transaction data
-const transactions = [
-  {
-    id: 1,
-    name: "Anika Workman",
-    date: "Dec 19th, 2024",
-    time: "12:50 PM",
-    amount: -10200,
-    type: "debit",
-  },
-  {
-    id: 2,
-    name: "Maria Curtis",
-    date: "Dec 17th, 2024",
-    time: "12:50 PM",
-    amount: -10200,
-    type: "debit",
-  },
-  {
-    id: 3,
-    name: "Mira Kenter",
-    date: "Dec 18th, 2024",
-    time: "12:50 PM",
-    amount: -10200,
-    type: "debit",
-  },
-  {
-    id: 4,
-    name: "Tatiana Passaquindici Arcand",
-    date: "Dec 19th, 2024",
-    time: "12:50 PM",
-    amount: -10200,
-    type: "debit",
-  },
-  {
-    id: 5,
-    name: "Card **** **** **** 1234",
-    date: "Dec 20th, 2024",
-    time: "12:50 PM",
-    amount: 20000,
-    type: "credit",
-  },
-  {
-    id: 6,
-    name: "Tatiana Donn",
-    date: "Dec 21st, 2024",
-    time: "12:50 PM",
-    amount: -10200,
-    type: "debit",
-  },
-  {
-    id: 7,
-    name: "Anika Saris",
-    date: "Dec 22nd, 2024",
-    time: "12:50 PM",
-    amount: -10200,
-    type: "debit",
-  },
-];
+const PERIOD_DAYS = {
+  all: Number.POSITIVE_INFINITY,
+  daily: 1,
+  weekly: 7,
+  monthly: 30,
+  yearly: 365,
+};
+type Period = keyof typeof PERIOD_DAYS;
+const PERIODS = Object.keys(PERIOD_DAYS) as Period[];
+
+const isWithin = (date: string | null, period: Period) =>
+  period === "all" ||
+  (date !== null &&
+    differenceInDays(new Date(), new Date(date)) < PERIOD_DAYS[period]);
+
+const formatAmount = (amount: number) =>
+  `$${amount.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 
 export default function WalletPage() {
-  const [filterValue, setFilterValue] = useState<string>("Daily");
+  const t = useTranslations("wallet");
+  const tActions = useTranslations("actions");
+  const balance = useAsyncData(getWalletBalance);
+  const transactions = useAsyncData(getTransactions);
+  const [filterValue, setFilterValue] = useState<Period>("all");
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [topUpOpen, setTopUpOpen] = useState(false);
   const [topUpAmount, setTopUpAmount] = useState("");
@@ -90,10 +60,9 @@ export default function WalletPage() {
   const [redeemOpen, setRedeemOpen] = useState(false);
   const [redeemAmount, setRedeemAmount] = useState("");
 
-  const formatAmount = (amount: number) => {
-    const formattedAmount = Math.abs(amount).toLocaleString();
-    return amount < 0 ? `-$${formattedAmount}` : `+$${formattedAmount}`;
-  };
+  const visibleTransactions = transactions.data?.filter((transaction) =>
+    isWithin(transaction.date, filterValue),
+  );
 
   const handleTopUpNext = () => {
     // Handle top-up logic here
@@ -128,13 +97,37 @@ export default function WalletPage() {
                 width={50}
                 height={50}
               />
-              <span className="text-xl md:text-3xl font-bold">$14,235.34</span>
-              <span className="text-lg opacity-90">USD</span>
+              {balance.isLoading && (
+                <div className="h-9 w-40 rounded bg-muted animate-pulse" />
+              )}
+              {balance.hasError && (
+                <p role="alert" className="text-sm text-muted-foreground">
+                  {t("balanceError")}{" "}
+                  <button
+                    type="button"
+                    onClick={balance.reload}
+                    className="underline"
+                  >
+                    {tActions("retry")}
+                  </button>
+                </p>
+              )}
+              {balance.data !== null && (
+                <>
+                  <span className="text-xl md:text-3xl font-bold">
+                    {formatAmount(balance.data)}
+                  </span>
+                  <span className="text-lg opacity-90">USD</span>
+                </>
+              )}
             </div>
+            {/* Disabled until wallet payments are connected. */}
             <div className="flex gap-2">
               <Dialog open={topUpOpen} onOpenChange={setTopUpOpen}>
                 <DialogTrigger asChild>
-                  <Button variant="outline">Top up</Button>
+                  <Button variant="outline" disabled>
+                    Top up
+                  </Button>
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-md">
                   <DialogHeader className="space-y-4">
@@ -171,7 +164,9 @@ export default function WalletPage() {
               {/* Redeem Dialog */}
               <Dialog open={redeemOpen} onOpenChange={setRedeemOpen}>
                 <DialogTrigger asChild>
-                  <Button variant="outline">Redeem</Button>
+                  <Button variant="outline" disabled>
+                    Redeem
+                  </Button>
                 </DialogTrigger>
                 <DialogContent className="sm:max-w-md">
                   <DialogHeader className="space-y-4">
@@ -215,7 +210,7 @@ export default function WalletPage() {
         <CardHeader>
           <div className="flex items-center justify-between">
             <CardTitle className="text-lg font-semibold">
-              Wallet Balance Breakdown
+              {t("transactionsTitle")}
             </CardTitle>
             <DropdownMenu
               open={filterMenuOpen}
@@ -243,7 +238,7 @@ export default function WalletPage() {
                 align="end"
                 className="bg-primary text-white p-0 min-w-[140px] border-0 shadow-lg rounded-lg origin-top animate-slideDown"
               >
-                {["Daily", "Weekly", "Monthly", "Yearly"].map((option) => {
+                {PERIODS.map((option) => {
                   return (
                     <DropdownMenuItem
                       key={option}
@@ -254,7 +249,7 @@ export default function WalletPage() {
                           : ""
                       }`}
                     >
-                      {option}
+                      {t(`filterByOptions.${option}`)}
                     </DropdownMenuItem>
                   );
                 })}
@@ -264,42 +259,61 @@ export default function WalletPage() {
         </CardHeader>
         <CardContent className="">
           {/* Table Header */}
-          <div className="bg-primary text-white px-6 py-4 rounded-md">
-            <div className="grid grid-cols-4 gap-4 font-medium">
+          <div className="bg-primary text-white px-3 md:px-6 py-4 rounded-md">
+            <div className="grid grid-cols-3 md:grid-cols-4 gap-4 font-medium">
               <div>Transactions</div>
               <div>Date</div>
-              <div>Time</div>
+              <div className="hidden md:block">Time</div>
               <div className="text-right">Amount</div>
             </div>
           </div>
 
           {/* Transaction Rows */}
           <div className="divide-y divide-gray-200">
-            {transactions.map((transaction, index) => (
+            {transactions.isLoading && (
+              <div className="h-64 rounded bg-muted animate-pulse" />
+            )}
+            {transactions.hasError && (
+              <LoadMessage
+                message={t("transactionsError")}
+                onRetry={transactions.reload}
+              />
+            )}
+            {visibleTransactions?.length === 0 && (
+              <LoadMessage message={t("transactionsEmpty")} />
+            )}
+            {visibleTransactions?.map((transaction, index) => (
               <div
                 key={transaction.id}
                 className={cn(
-                  "px-6 py-4 hover:bg-gray-50 transition-colors",
+                  "px-3 md:px-6 py-4 hover:bg-gray-50 transition-colors",
                   index % 2 === 1 && "bg-gray-50/50",
                 )}
               >
-                <div className="grid grid-cols-4 gap-4 items-center">
-                  <div className="font-medium text-gray-900">
-                    {transaction.name}
+                <div className="grid grid-cols-3 md:grid-cols-4 gap-4 items-center">
+                  <div className="min-w-0 break-words">
+                    <p className="font-medium text-gray-900">
+                      {transaction.type}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {[transaction.paymentMode, transaction.status]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </p>
                   </div>
-                  <div className="text-gray-600">{transaction.date}</div>
-                  <div className="text-gray-600">{transaction.time}</div>
-                  <div className="text-right">
-                    <span
-                      className={cn(
-                        "font-semibold",
-                        transaction.type === "credit"
-                          ? "text-green-600"
-                          : "text-red-600",
-                      )}
-                    >
-                      {formatAmount(transaction.amount)}
-                    </span>
+                  <div className="text-gray-600">
+                    {transaction.date
+                      ? format(new Date(transaction.date), "d MMM yyyy")
+                      : "-"}
+                  </div>
+                  <div className="hidden md:block text-gray-600">
+                    {transaction.date
+                      ? format(new Date(transaction.date), "h:mm a")
+                      : "-"}
+                  </div>
+                  {/* The API does not say whether money came in or went out. */}
+                  <div className="text-right font-semibold">
+                    {formatAmount(transaction.amount)}
                   </div>
                 </div>
               </div>

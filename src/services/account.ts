@@ -137,3 +137,44 @@ export const setDefaultAddress = (id: string) =>
 
 export const deleteAddress = (id: string) =>
   requestAddresses(`deleteAddress/${id}`, "DELETE");
+
+export async function getWalletBalance(): Promise<number> {
+  // Answers with the whole user record; only the balance is kept.
+  const response = await apiRequest<{ user?: { wallet?: string | number } }>(
+    `${PREFIX}/getWallet`,
+  );
+  return Number(response.user?.wallet) || 0;
+}
+
+export interface Transaction {
+  id: string;
+  /** What it was for, e.g. "Food Delivery", or "Wallet". */
+  type: string;
+  paymentMode: string;
+  status: string;
+  amount: number;
+  date: string | null;
+}
+
+interface RawTransaction {
+  _id: string;
+  type?: string;
+  paymentMode?: string;
+  status?: string;
+  amount?: string | number;
+  date?: string;
+}
+
+export async function getTransactions(): Promise<Transaction[]> {
+  const response = await apiRequest<{ data?: RawTransaction[] }>(
+    `${PREFIX}/getTransaction`,
+  );
+  return (response.data ?? []).map((raw) => ({
+    id: raw._id,
+    type: raw.type ?? "",
+    paymentMode: raw.paymentMode ?? "",
+    status: raw.status ?? "",
+    amount: Number(raw.amount) || 0,
+    date: raw.date ?? null,
+  }));
+}
