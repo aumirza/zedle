@@ -1,4 +1,4 @@
-import { apiRequest } from "@/lib/api";
+import { ApiError, apiRequest } from "@/lib/api";
 import type { AuthRole, AuthUser } from "@/store/authStore";
 
 // The backend keeps users, vendors and delivery agents in separate route
@@ -95,6 +95,25 @@ export async function signIn(
         body: { mobileNumber: normalizePhone(identifier), password },
         token: null,
       });
+  return toSession(response);
+}
+
+export interface SocialProfile {
+  socialId: string;
+  socialType: "google" | "facebook";
+  email?: string;
+  fullName?: string;
+}
+
+/** Signs in with a Google or Facebook account, creating it on first use. */
+export async function socialLogin(
+  role: AuthRole,
+  profile: SocialProfile,
+): Promise<AuthSession> {
+  const response = await apiRequest<AuthResponse>(
+    `/${ROLE_PREFIX[role]}/socialLogin`,
+    { method: "POST", body: profile, token: null },
+  );
   return toSession(response);
 }
 
@@ -199,7 +218,7 @@ export async function resetPassword(
   confirmPassword: string,
   token: string | null,
 ) {
-  await apiRequest(
+  const response = await apiRequest<AuthResponse>(
     `/${ROLE_PREFIX[role]}/changePassword/${encodeURIComponent(userId)}`,
     {
       method: "POST",
@@ -207,6 +226,10 @@ export async function resetPassword(
       token,
     },
   );
+  // An unknown id is answered with 200 and empty data.
+  if (!toAuthUser(response?.data)?.id) {
+    throw new ApiError("We couldn't find your account.", 404, response);
+  }
 }
 
 // Carries the verified reset between /forgot-password and /update-password.

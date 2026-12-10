@@ -30,6 +30,7 @@ import {
 } from "@/services/auth";
 import { useAuthStore } from "@/store/authStore";
 import { OtpVerificationDialog } from "./OtpVerificationDialog";
+import { SocialLoginButtons } from "./SocialLoginButtons";
 
 // Zod schema for form validation
 const loginSchema = z.object({
@@ -255,24 +256,7 @@ export function LoginForm() {
           </div>
         </div>
         {/* Social Login Buttons */}
-        <div className="space-y-3">
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="w-full rounded-full"
-          >
-            {t("continueWithGoogle")}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="lg"
-            className="w-full rounded-full"
-          >
-            {t("continueWithFacebook")}
-          </Button>
-        </div>
+        <SocialLoginButtons role={role} onSuccess={handleNext} />
       </div>
     </>
   );
