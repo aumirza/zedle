@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { AvailableCoupons } from "./AvailableCoupons";
 
 interface CouponSectionProps {
   onApplyCoupon?: (couponCode: string) => void;
@@ -109,6 +110,7 @@ export default function CouponSection({ onApplyCoupon }: CouponSectionProps) {
             >
               APPLY
             </Button>
+            <AvailableCoupons onSelect={setCouponCode} />
           </div>
         </DialogContent>
       </Dialog>

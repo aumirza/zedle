@@ -387,5 +387,15 @@
     "unread": "New",
     "delete": "Delete",
     "deleteConfirm": "Delete this notification?"
+  },
+  "coupons": {
+    "available": "Available coupons",
+    "empty": "No coupons are available right now.",
+    "error": "We couldn't load the coupons.",
+    "percentOff": "{value}% off",
+    "amountOff": "${value} off",
+    "minOrder": "Orders over ${value}",
+    "validTo": "Until {date}",
+    "use": "Use"
   }
 }
