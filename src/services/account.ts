@@ -45,3 +45,95 @@ export async function updateProfile(
   );
   return toAccountProfile(response.data);
 }
+
+export const ADDRESS_TYPES = ["home", "work", "other"] as const;
+export type AddressType = (typeof ADDRESS_TYPES)[number];
+
+export interface AddressInput {
+  type: AddressType;
+  doorNumber: string;
+  address: string;
+  city: string;
+  region: string;
+  zipCode: string;
+  isDefault: boolean;
+}
+
+export interface SavedAddress extends AddressInput {
+  id: string;
+}
+
+interface RawAddress {
+  _id: string;
+  type?: string;
+  flatHouseNumber?: string;
+  apartment?: string;
+  city?: string;
+  region?: string;
+  pinCode?: string | number;
+  isDefault?: boolean;
+}
+
+interface AddressResponse {
+  data?: RawAddress[];
+}
+
+const toSavedAddress = (raw: RawAddress): SavedAddress => ({
+  id: raw._id,
+  type:
+    ADDRESS_TYPES.find((type) => type === raw.type?.toLowerCase()) ?? "other",
+  doorNumber: raw.flatHouseNumber ?? "",
+  address: raw.apartment ?? "",
+  city: raw.city ?? "",
+  region: raw.region ?? "",
+  zipCode: String(raw.pinCode ?? ""),
+  isDefault: raw.isDefault === true,
+});
+
+const toRawAddress = (input: AddressInput) => ({
+  type: input.type.charAt(0).toUpperCase() + input.type.slice(1),
+  flatHouseNumber: input.doorNumber,
+  apartment: input.address,
+  region: input.region,
+  city: input.city,
+  pinCode: input.zipCode,
+  isDefault: input.isDefault,
+});
+
+export const formatAddress = (address: SavedAddress) =>
+  [
+    address.doorNumber,
+    address.address,
+    address.city,
+    address.region,
+    address.zipCode,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+// Every address request answers with the full, updated list.
+async function requestAddresses(
+  path: string,
+  method?: "POST" | "PUT" | "DELETE",
+  body?: object,
+): Promise<SavedAddress[]> {
+  const response = await apiRequest<AddressResponse>(`${PREFIX}/${path}`, {
+    method,
+    body,
+  });
+  return (response.data ?? []).map(toSavedAddress);
+}
+
+export const getAddresses = () => requestAddresses("getAllAddress");
+
+export const addAddress = (input: AddressInput) =>
+  requestAddresses("addAddress", "POST", toRawAddress(input));
+
+export const updateAddress = (id: string, input: AddressInput) =>
+  requestAddresses(`updateAddress/${id}`, "PUT", toRawAddress(input));
+
+export const setDefaultAddress = (id: string) =>
+  requestAddresses(`setDefaultAddress/${id}`, "PUT", {});
+
+export const deleteAddress = (id: string) =>
+  requestAddresses(`deleteAddress/${id}`, "DELETE");

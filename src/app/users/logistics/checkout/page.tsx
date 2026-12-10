@@ -131,7 +131,7 @@ export default function CheckoutPage() {
               <div className="h-full border-l-2 border-dashed border-gray-500"></div>
             </div>
             <div className="space-y-6">
-              <UserInfo name="Randy Lipshutz" phone="+1 778 4521 369" />
+              <UserInfo />
               <PickupDeliveryAddress
                 pickupAddress={pickupAddress}
                 deliveryAddress={deliveryAddress}

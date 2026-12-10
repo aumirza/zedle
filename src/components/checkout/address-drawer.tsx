@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Briefcase, Home, MapPin } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod";
@@ -23,70 +23,73 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { useUserLocation } from "@/hooks/useUserLocation";
+import { getErrorMessage } from "@/lib/api";
+import { cn } from "@/lib/utils";
+import {
+  ADDRESS_TYPES,
+  type AddressInput,
+  type SavedAddress,
+} from "@/services/account";
 import { MapInput } from "../map/MapInput";
+import { AddressTypeIcon } from "./AddressTypeIcon";
 
-const addressFormSchema = z.object({
-  address: z.string().min(1, "Address is required"),
-  doorNumber: z.string().min(1, "Door/Flat number is required"),
-  area: z.string().min(1, "Area is required"),
-  zipCode: z.string().min(5, "Valid zip code is required"),
-  type: z.enum(["home", "work", "other"]),
-  location: z.object({
-    latitude: z
-      .number()
-      .min(-90, "Invalid latitude")
-      .max(90, "Invalid latitude"),
-    longitude: z
-      .number()
-      .min(-180, "Invalid longitude")
-      .max(180, "Invalid longitude"),
-  }),
+const createAddressSchema = (t: (key: string) => string) =>
+  z.object({
+    address: z.string().trim().min(1, t("validation.address")),
+    doorNumber: z.string().trim().min(1, t("validation.doorNumber")),
+    city: z.string().trim().min(1, t("validation.city")),
+    region: z.string().trim().min(1, t("validation.region")),
+    zipCode: z.string().trim().min(5, t("validation.zipCode")),
+    type: z.enum(ADDRESS_TYPES),
+  });
+
+type AddressFormValues = z.infer<ReturnType<typeof createAddressSchema>>;
+
+const DETAIL_FIELDS = ["doorNumber", "city", "region", "zipCode"] as const;
+
+const toFormValues = (address?: SavedAddress): AddressFormValues => ({
+  address: address?.address ?? "",
+  doorNumber: address?.doorNumber ?? "",
+  city: address?.city ?? "",
+  region: address?.region ?? "",
+  zipCode: address?.zipCode ?? "",
+  type: address?.type ?? "home",
 });
-
-type AddressFormValues = z.infer<typeof addressFormSchema>;
 
 interface AddressDrawerProps {
   children: React.ReactNode;
-  onSubmit?: (data: AddressFormValues) => void;
+  /** The address to edit; leave out to add a new one. */
+  address?: SavedAddress;
+  /** The drawer closes once this resolves and shows the error if it rejects. */
+  onSubmit: (data: Omit<AddressInput, "isDefault">) => Promise<void>;
 }
 
-export function AddressDrawer({ children, onSubmit }: AddressDrawerProps) {
+export function AddressDrawer({
+  children,
+  address,
+  onSubmit,
+}: AddressDrawerProps) {
+  const t = useTranslations("address");
   const [isOpen, setIsOpen] = useState(false);
-  const { location: userLocation } = useUserLocation();
+  const { location } = useUserLocation();
 
   const form = useForm<AddressFormValues>({
-    resolver: zodResolver(addressFormSchema),
-    defaultValues: {
-      address: "",
-      doorNumber: "",
-      area: "",
-      zipCode: "",
-      type: "home",
-      location: {
-        latitude: 0,
-        longitude: 0,
-      },
-    },
+    resolver: zodResolver(createAddressSchema((key) => t(`form.${key}`))),
+    defaultValues: toFormValues(address),
   });
+  const { errors, isSubmitting } = form.formState;
 
   useEffect(() => {
-    // Set default location to user's current location if available
-    if (userLocation?.latitude && userLocation?.longitude) {
-      form.setValue("location", {
-        latitude: userLocation.latitude,
-        longitude: userLocation.longitude,
-      });
-    }
-  }, [userLocation, form]);
+    if (isOpen) form.reset(toFormValues(address));
+  }, [isOpen, address, form]);
 
-  const handleSubmit = (data: AddressFormValues) => {
-    console.log("Saving address:", data);
-    if (onSubmit) {
-      onSubmit(data);
+  const handleSubmit = async (data: AddressFormValues) => {
+    try {
+      await onSubmit(data);
+      setIsOpen(false);
+    } catch (error) {
+      form.setError("root", { message: getErrorMessage(error) });
     }
-    // Reset form and close sheet after successful submission
-    form.reset();
-    setIsOpen(false);
   };
 
   return (
@@ -94,7 +97,9 @@ export function AddressDrawer({ children, onSubmit }: AddressDrawerProps) {
       <SheetTrigger asChild>{children}</SheetTrigger>
       <SheetContent side="left" className="w-full max-w-md overflow-y-auto">
         <SheetHeader>
-          <SheetTitle className="text-xl">Save delivery address</SheetTitle>
+          <SheetTitle className="text-xl">
+            {t(address ? "form.editTitle" : "form.addTitle")}
+          </SheetTitle>
         </SheetHeader>
 
         <Form {...form}>
@@ -103,20 +108,18 @@ export function AddressDrawer({ children, onSubmit }: AddressDrawerProps) {
             className="flex flex-col h-full px-4 space-y-6"
           >
             <div className="border border-gray-500">
-              {/* Map Section */}
-
-              <FormField
-                control={form.control}
-                name="location"
-                render={({ field }) => (
-                  <FormItem className="h-56">
-                    <FormControl>
-                      <MapInput {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {/* Only a visual aid: the backend does not store coordinates. */}
+              {!address && (
+                <div className="h-56">
+                  <MapInput
+                    key={`${location?.latitude},${location?.longitude}`}
+                    value={{
+                      latitude: location?.latitude ?? 0,
+                      longitude: location?.longitude ?? 0,
+                    }}
+                  />
+                </div>
+              )}
 
               <FormField
                 control={form.control}
@@ -124,16 +127,16 @@ export function AddressDrawer({ children, onSubmit }: AddressDrawerProps) {
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel className="text-sm font-medium text-gray-700 px-2">
-                      Address
+                      {t("form.address")}
                     </FormLabel>
                     <FormControl>
                       <Input
-                        placeholder="Enter Address here..."
+                        placeholder={t("form.addressPlaceholder")}
                         className="rounded-none border-none"
                         {...field}
                       />
                     </FormControl>
-                    <FormMessage />
+                    <FormMessage className="px-2" />
                   </FormItem>
                 )}
               />
@@ -141,111 +144,73 @@ export function AddressDrawer({ children, onSubmit }: AddressDrawerProps) {
 
             {/* Form Section */}
             <div className="flex-1 border border-gray-500">
-              <FormField
-                control={form.control}
-                name="doorNumber"
-                render={({ field }) => (
-                  <FormItem className=" border-gray-500">
-                    <FormLabel className="text-sm font-medium text-gray-700 px-2">
-                      Door / Flat No.
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Enter here..."
-                        className="rounded-none border-none"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="area"
-                render={({ field }) => (
-                  <FormItem className=" border-y border-gray-500">
-                    <FormLabel className="text-sm font-medium text-gray-700 px-2">
-                      Area
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Enter here..."
-                        className="rounded-none border-none"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="zipCode"
-                render={({ field }) => (
-                  <FormItem className=" border-gray-500">
-                    <FormLabel className="text-sm font-medium text-gray-700 px-2">
-                      Zip Code
-                    </FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Enter here..."
-                        className="rounded-none border-none"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              {DETAIL_FIELDS.map((name) => (
+                <FormField
+                  key={name}
+                  control={form.control}
+                  name={name}
+                  render={({ field }) => (
+                    <FormItem className="border-b border-gray-500">
+                      <FormLabel className="text-sm font-medium text-gray-700 px-2">
+                        {t(`form.${name}`)}
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder={t("form.placeholder")}
+                          className="rounded-none border-none"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage className="px-2" />
+                    </FormItem>
+                  )}
+                />
+              ))}
 
               {/* Address Type Selection */}
               <FormField
                 control={form.control}
                 name="type"
                 render={({ field }) => (
-                  <FormItem className="h-12 grid grid-cols-3 border-t border-gray-500 gap-0">
-                    <Button
-                      type="button"
-                      variant={field.value === "home" ? "default" : "ghost"}
-                      size="sm"
-                      onClick={() => field.onChange("home")}
-                      className="h-full rounded-none"
-                    >
-                      <Home className="h-4 w-4" />
-                      Home
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={field.value === "work" ? "default" : "ghost"}
-                      size="sm"
-                      onClick={() => field.onChange("work")}
-                      className="h-full rounded-none border-x"
-                    >
-                      <Briefcase className="h-4 w-4" />
-                      Work
-                    </Button>
-                    <Button
-                      type="button"
-                      variant={field.value === "other" ? "default" : "ghost"}
-                      size="sm"
-                      onClick={() => field.onChange("other")}
-                      className="h-full rounded-none"
-                    >
-                      <MapPin className="h-4 w-4" />
-                      Other
-                    </Button>
+                  <FormItem className="h-12 grid grid-cols-3 gap-0">
+                    {ADDRESS_TYPES.map((type) => (
+                      <Button
+                        key={type}
+                        type="button"
+                        variant={field.value === type ? "default" : "ghost"}
+                        size="sm"
+                        aria-pressed={field.value === type}
+                        onClick={() => field.onChange(type)}
+                        className={cn(
+                          "h-full rounded-none",
+                          type === "work" && "border-x",
+                        )}
+                      >
+                        <AddressTypeIcon type={type} className="h-4 w-4" />
+                        {t(`types.${type}`)}
+                      </Button>
+                    ))}
                   </FormItem>
                 )}
               />
             </div>
 
+            {errors.root?.message && (
+              <p role="alert" className="text-sm text-destructive">
+                {errors.root.message}
+              </p>
+            )}
+
             {/* Save Button */}
             <div className="mt-4 flex justify-center py-5">
-              <Button type="submit" className="rounded-none h-12">
-                SAVE ADDRESS & PROCEED
+              <Button
+                type="submit"
+                className="rounded-none h-12"
+                disabled={isSubmitting}
+              >
+                {isSubmitting
+                  ? t("form.saving")
+                  : t(address ? "form.update" : "form.save")}
               </Button>
             </div>
           </form>

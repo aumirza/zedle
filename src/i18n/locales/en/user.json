@@ -305,5 +305,50 @@
     "saving": "Saving...",
     "saved": "Profile updated",
     "error": "We couldn't load your profile."
+  },
+  "address": {
+    "title": "Saved Addresses",
+    "empty": "You have no saved addresses yet.",
+    "error": "We couldn't load your addresses.",
+    "actionFailed": "We couldn't update your addresses.",
+    "default": "Default",
+    "setDefault": "Set as default",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this address?",
+    "addNew": "ADD NEW",
+    "addNewTitle": "Add New Address",
+    "types": {
+      "home": "Home",
+      "work": "Work",
+      "other": "Other"
+    },
+    "checkout": {
+      "title": "Add a delivery address",
+      "subtitle": "You seem to be in the new location",
+      "selected": "DELIVER HERE",
+      "select": "SELECT"
+    },
+    "form": {
+      "addTitle": "Save delivery address",
+      "editTitle": "Edit address",
+      "address": "Address",
+      "addressPlaceholder": "Enter Address here...",
+      "doorNumber": "Door / Flat No.",
+      "city": "City",
+      "region": "Region / State",
+      "zipCode": "Zip Code",
+      "placeholder": "Enter here...",
+      "save": "SAVE ADDRESS & PROCEED",
+      "update": "SAVE CHANGES",
+      "saving": "SAVING...",
+      "validation": {
+        "address": "Address is required",
+        "doorNumber": "Door/Flat number is required",
+        "city": "City is required",
+        "region": "Region is required",
+        "zipCode": "Valid zip code is required"
+      }
+    }
   }
 }

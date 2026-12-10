@@ -37,7 +37,7 @@ export default function CartPage() {
 
   const [couponCode] = useState("");
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(
-    "1",
+    null,
   );
   const [selectedCardId, setSelectedCardId] = useState<string | null>("1"); // Default to first card
 
@@ -90,7 +90,7 @@ export default function CartPage() {
               <div className="h-full border-l-2 border-dashed border-gray-500 ml-4"></div>
             </div>
             <div className="space-y-6 ml-4">
-              <UserInfo name="Randy Lipshutz" phone="+1 778 4521 369" />
+              <UserInfo />
               <DeliveryAddress
                 onAddressSelect={setSelectedAddressId}
                 selectedAddressId={selectedAddressId}
