@@ -53,7 +53,8 @@
     "close": "Close",
     "yes": "Yes",
     "no": "No",
-    "readMore": "Read more"
+    "readMore": "Read more",
+    "retry": "Try again"
   },
   "languageSelector": {
     "label": "Language",

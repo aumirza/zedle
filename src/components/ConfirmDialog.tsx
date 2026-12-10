@@ -18,6 +18,7 @@ interface ConfirmDialogProps {
   onConfirm: () => void;
   confirmLabel?: string;
   cancelLabel?: string;
+  closeOnConfirm?: boolean;
 }
 
 export function ConfirmDialog({
@@ -26,8 +27,17 @@ export function ConfirmDialog({
   children,
   confirmLabel,
   cancelLabel,
+  closeOnConfirm = false,
 }: PropsWithChildren<ConfirmDialogProps>) {
   const t = useTranslations("actions");
+  const confirmButton = (
+    <Button
+      className="flex-1 h-12 rounded-full bg-foreground text-background font-bold text-base"
+      onClick={onConfirm}
+    >
+      {confirmLabel || t("yes")}
+    </Button>
+  );
   return (
     <Dialog>
       <DialogTrigger asChild>{children}</DialogTrigger>
@@ -47,12 +57,11 @@ export function ConfirmDialog({
           {title}
         </DialogTitle>
         <DialogFooter className="flex flex-row gap-4 justify-center">
-          <Button
-            className="flex-1 h-12 rounded-full bg-foreground text-background font-bold text-base"
-            onClick={onConfirm}
-          >
-            {confirmLabel || t("yes")}
-          </Button>
+          {closeOnConfirm ? (
+            <DialogClose asChild>{confirmButton}</DialogClose>
+          ) : (
+            confirmButton
+          )}
           <DialogClose asChild>
             <Button
               variant="outline"
