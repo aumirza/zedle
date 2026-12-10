@@ -138,6 +138,38 @@ export const setDefaultAddress = (id: string) =>
 export const deleteAddress = (id: string) =>
   requestAddresses(`deleteAddress/${id}`, "DELETE");
 
+export interface Referral {
+  code: string;
+  totalReferrals: number;
+}
+
+export async function getReferral(): Promise<Referral> {
+  const response = await apiRequest<{
+    data?: { referralCode?: string; totalReferrals?: number };
+  }>(`${PREFIX}/getReferralCode`);
+  return {
+    code: response.data?.referralCode ?? "",
+    totalReferrals: response.data?.totalReferrals ?? 0,
+  };
+}
+
+export async function applyReferralCode(referralCode: string) {
+  await apiRequest(`${PREFIX}/applyReferralCode`, {
+    method: "POST",
+    body: { referralCode },
+  });
+}
+
+export async function createSupportTicket(ticket: {
+  issue: string;
+  description: string;
+}) {
+  await apiRequest(`${PREFIX}/createSupportTicket`, {
+    method: "POST",
+    body: ticket,
+  });
+}
+
 export async function getWalletBalance(): Promise<number> {
   // Answers with the whole user record; only the balance is kept.
   const response = await apiRequest<{ user?: { wallet?: string | number } }>(

@@ -304,7 +304,33 @@
     "save": "Save Changes",
     "saving": "Saving...",
     "saved": "Profile updated",
-    "error": "We couldn't load your profile."
+    "error": "We couldn't load your profile.",
+    "referral": {
+      "title": "Refer a Friend",
+      "error": "We couldn't load your referral code.",
+      "yourCode": "Your referral code",
+      "none": "You have no referral code yet.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "count": "{count, plural, =0 {No friends have joined yet} one {# friend has joined} other {# friends have joined}}",
+      "enterCode": "Have a friend's code?",
+      "placeholder": "Enter referral code",
+      "apply": "Apply",
+      "applying": "Applying...",
+      "applied": "Referral code applied"
+    },
+    "support": {
+      "title": "Help & Support",
+      "issue": "Subject",
+      "issuePlaceholder": "e.g. Order delayed",
+      "issueRequired": "Subject is required",
+      "description": "What happened?",
+      "descriptionRequired": "Please describe the problem",
+      "submit": "Send Request",
+      "submitting": "Sending...",
+      "sent": "Request sent",
+      "sentDescription": "Our support team will look into it."
+    }
   },
   "address": {
     "title": "Saved Addresses",

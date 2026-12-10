@@ -2,6 +2,8 @@ import { useTranslations } from "next-intl";
 import { AddressBook } from "./components/AddressBook";
 import { ChangePasswordForm } from "./components/ChangePasswordForm";
 import { ProfileCard } from "./components/ProfileCard";
+import { ReferralCard } from "./components/ReferralCard";
+import { SupportForm } from "./components/SupportForm";
 
 export default function AccountPage() {
   const t = useTranslations("account");
@@ -11,6 +13,8 @@ export default function AccountPage() {
       <h1 className="text-2xl font-bold text-gray-900">{t("title")}</h1>
       <ProfileCard />
       <AddressBook />
+      <ReferralCard />
+      <SupportForm />
       <ChangePasswordForm />
     </div>
   );
