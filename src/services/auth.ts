@@ -232,6 +232,30 @@ export async function resetPassword(
   }
 }
 
+/** Changes the password of a signed-in account. */
+export async function changePassword(
+  role: AuthRole,
+  user: AuthUser,
+  oldPassword: string,
+  newPassword: string,
+) {
+  const identifier = user.email ?? user.mobileNumber;
+  if (!identifier) throw new ApiError("We couldn't find your account.", 400);
+  // Confirm the current password first by signing in with it.
+  await signIn(role, identifier, oldPassword);
+  await apiRequest(`/${ROLE_PREFIX[role]}/changePassword`, {
+    method: "PUT",
+    body: {
+      ...(user.email
+        ? { email: user.email }
+        : { mobileNumber: user.mobileNumber }),
+      oldPassword,
+      newPassword,
+      confirmPassword: newPassword,
+    },
+  });
+}
+
 // Carries the verified reset between /forgot-password and /update-password.
 const RESET_SESSION_KEY = "zedle-password-reset";
 

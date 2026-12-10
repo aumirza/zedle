@@ -38,6 +38,7 @@ export default function Header({
   const router = useRouter();
   const token = useAuthStore((state) => state.token);
   const user = useAuthStore((state) => state.user);
+  const role = useAuthStore((state) => state.role);
   const logout = useAuthStore((state) => state.logout);
   // The session lives in localStorage, so render the signed-out state until
   // mounted to match the server render.
@@ -56,6 +57,28 @@ export default function Header({
     router.replace("/");
     router.refresh();
   };
+
+  const nameClassName =
+    "flex items-center justify-center gap-2 text-sm font-medium text-gray-700";
+  const nameContent = (
+    <>
+      <UserIcon className="size-4" />
+      {displayName}
+    </>
+  );
+  // Only customers have an account page.
+  const accountName =
+    role === "user" ? (
+      <Link
+        href="/users/account"
+        onClick={handleLinkClick}
+        className={`${nameClassName} hover:text-primary`}
+      >
+        {nameContent}
+      </Link>
+    ) : (
+      <span className={nameClassName}>{nameContent}</span>
+    );
 
   return (
     <>
@@ -79,10 +102,7 @@ export default function Header({
             {/* Desktop Auth Buttons */}
             {showAuthButtons && isLoggedIn && (
               <div className="hidden md:flex items-center space-x-4">
-                <span className="flex items-center gap-2 text-sm font-medium text-gray-700">
-                  <UserIcon className="size-4" />
-                  {displayName}
-                </span>
+                {accountName}
                 <Button className="rounded-full" onClick={handleLogout}>
                   <LogOutIcon className="size-4" />
                   {t("LogOut")}
@@ -129,10 +149,7 @@ export default function Header({
 
                   {showAuthButtons && isLoggedIn && (
                     <div className="flex flex-col gap-3 mt-4">
-                      <span className="flex items-center justify-center gap-2 text-sm font-medium text-gray-700">
-                        <UserIcon className="size-4" />
-                        {displayName}
-                      </span>
+                      {accountName}
                       <Button
                         className="rounded-full w-full"
                         onClick={handleLogout}

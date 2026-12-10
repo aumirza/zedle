@@ -263,5 +263,47 @@
       "description": "Lorem ipsum is simply dummy text of the printing and typesetting industry."
     },
     "personalizedRecommendations": "Personalised Recommendations"
+  },
+  "account": {
+    "title": "My Account",
+    "details": "Profile",
+    "fullName": "Full Name",
+    "email": "Email",
+    "mobileNumber": "Phone Number",
+    "password": {
+      "title": "Change Password",
+      "current": "Current Password",
+      "new": "New Password",
+      "confirm": "Re-enter New Password",
+      "show": "Show password",
+      "hide": "Hide password",
+      "submit": "Update Password",
+      "submitting": "Updating Password...",
+      "updated": "Password updated",
+      "updatedDescription": "Use your new password the next time you log in.",
+      "wrongCurrent": "Your current password is not correct.",
+      "validation": {
+        "currentRequired": "Current password is required",
+        "minLength": "Password must be at least 8 characters",
+        "complexity": "Password must contain at least one uppercase letter, one lowercase letter, and one number",
+        "confirmRequired": "Please confirm your password",
+        "mismatch": "Passwords don't match",
+        "same": "Choose a password different from your current one"
+      }
+    },
+    "gender": "Gender",
+    "genderPlaceholder": "Select gender",
+    "genders": {
+      "Male": "Male",
+      "Female": "Female",
+      "Other": "Other"
+    },
+    "dateOfBirth": "Date of Birth",
+    "loginHint": "Email and phone number are used to log in and can't be changed here.",
+    "fullNameRequired": "Full name is required",
+    "save": "Save Changes",
+    "saving": "Saving...",
+    "saved": "Profile updated",
+    "error": "We couldn't load your profile."
   }
 }
