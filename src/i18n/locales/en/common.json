@@ -8,7 +8,9 @@
     "SignUp": "Sign up",
     "Menu": "Menu",
     "LogOut": "Log Out",
-    "Account": "Account"
+    "Account": "Account",
+    "Notifications": "Notifications",
+    "UnreadNotifications": "Notifications, {count} unread"
   },
   "location": {
     "geolocationNotSupported": "Geolocation is not supported by your browser.",

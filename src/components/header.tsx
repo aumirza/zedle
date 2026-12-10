@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import logo from "@/assets/images/logo-horizontal.png";
 import { LanguageSelector } from "@/components/LanguageSelector";
+import { NotificationBell } from "@/components/NotificationBell";
 import { type NavigationItem, NavMenu } from "@/components/nav-menu";
 import { Button } from "@/components/ui/button";
 import {
@@ -102,6 +103,7 @@ export default function Header({
             {/* Desktop Auth Buttons */}
             {showAuthButtons && isLoggedIn && (
               <div className="hidden md:flex items-center space-x-4">
+                {role === "user" && <NotificationBell />}
                 {accountName}
                 <Button className="rounded-full" onClick={handleLogout}>
                   <LogOutIcon className="size-4" />
@@ -149,6 +151,9 @@ export default function Header({
 
                   {showAuthButtons && isLoggedIn && (
                     <div className="flex flex-col gap-3 mt-4">
+                      {role === "user" && (
+                        <NotificationBell onClick={handleLinkClick} />
+                      )}
                       {accountName}
                       <Button
                         className="rounded-full w-full"

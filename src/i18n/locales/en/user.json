@@ -376,5 +376,16 @@
         "zipCode": "Valid zip code is required"
       }
     }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "error": "We couldn't load your notifications.",
+    "empty": "You have no notifications.",
+    "actionFailed": "We couldn't update your notifications.",
+    "markRead": "Mark as read",
+    "markAllRead": "Mark all as read",
+    "unread": "New",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this notification?"
   }
 }
